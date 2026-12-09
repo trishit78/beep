@@ -26,4 +26,5 @@ def index():
 def jobs(city: Optional[str] = None, q: Optional[str] = None,
          role_contains: Optional[str] = None, fresher_only: bool = True):
     """Jobs filtered by city and a title search (`q`, alias `role_contains`), newest first."""
-    return search(JOBS, city=city, role_contains=q or role_contains, fresher_only=fresher_only)
+    role_query = (q or "").strip() or role_contains  # a blank or whitespace-only q falls back to the alias
+    return search(JOBS, city=city, role_contains=role_query, fresher_only=fresher_only)

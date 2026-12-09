@@ -52,6 +52,10 @@ def test_role_contains_alias():
     assert [j["id"] for j in get_jobs("?city=Pune&role_contains=analyst")] == ["J156"]
 
 
+def test_whitespace_q_falls_back_to_role_contains():
+    assert [j["id"] for j in get_jobs("?city=Pune&q=%20&role_contains=analyst")] == ["J156"]
+
+
 def test_fresher_only_false_includes_experienced_posts():
     body = get_jobs("?city=Pune&q=analyst&fresher_only=false")
     assert [j["id"] for j in body] == ["J156", "J018", "J227"]
