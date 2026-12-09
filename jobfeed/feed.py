@@ -1,5 +1,6 @@
 """Tiny job feed for freshers. Read data/jobs.json, clean it, and filter it."""
 import json, re
+from datetime import date
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 CITY_ALIASES = {"bangalore": "Bengaluru", "gurgaon": "Gurugram", "delhi": "New Delhi", "navi mumbai": "Mumbai"}
@@ -64,3 +65,27 @@ def dedupe(jobs):
 
 def fresher_feed(jobs):
     return [dict(j, city=normalize_city(j.get("city"))) for j in dedupe(jobs) if is_fresher(j)]
+
+def search(jobs, city=None, role_contains=None, fresher_only=True):
+    """Deduped jobs filtered by city (aliases and case ignored) and by a case-insensitive
+    substring of the title, sorted newest first. Blank filters are ignored. With
+    fresher_only=False, non-fresher posts are included too. The input is not modified."""
+    if fresher_only:
+        out = fresher_feed(jobs)
+    else:
+        out = [dict(j, city=normalize_city(j.get("city"))) for j in dedupe(jobs)]
+    if isinstance(city, str) and city.strip():
+        want = _text_key(normalize_city(city))
+        out = [j for j in out if _text_key(j["city"]) == want]
+    if isinstance(role_contains, str) and role_contains.strip():
+        q = _text_key(role_contains)
+        out = [j for j in out if q in _text_key(j.get("title"))]
+    return sorted(out, key=_date_key, reverse=True)
+
+def _date_key(job):
+    """posted_on as a sortable number; missing or unparseable dates sort last."""
+    try:
+        y, m, d = (int(p) for p in str(job.get("posted_on")).strip()[:10].split("-"))
+        return date(y, m, d).toordinal()
+    except (TypeError, ValueError):
+        return 0
