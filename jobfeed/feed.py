@@ -1,12 +1,20 @@
 """Tiny job feed for freshers. Read data/jobs.json, clean it, and filter it."""
 import json, re
 from datetime import date
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 CITY_ALIASES = {"bangalore": "Bengaluru", "gurgaon": "Gurugram", "delhi": "New Delhi", "navi mumbai": "Mumbai"}
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
 def load(path="data/jobs.json"):
-    with open(path) as f:
+    """Read the jobs JSON. A relative path is tried from the current directory first,
+    then from the repo root, so load() works from any working directory."""
+    p = Path(path).expanduser()
+    if not p.is_absolute() and not p.exists() and (REPO_ROOT / p).exists():
+        p = REPO_ROOT / p
+    with open(p, encoding="utf-8-sig") as f:
         return json.load(f)
 
 def normalize_city(city):
